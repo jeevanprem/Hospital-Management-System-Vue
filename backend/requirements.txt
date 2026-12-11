@@ -7,3 +7,6 @@ werkzeug
 celery
 redis
 python-dotenv
+xhtml2pdf
+psycopg2-binary
+requests

@@ -1,4 +1,5 @@
 import os
+import tempfile
 import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -13,7 +14,7 @@ from tasks.emails import SENDER_EMAIL, SENDER_PASSWORD, SMTP_SERVER, SMTP_PORT
 
 @celery.task(name='tasks.reports.monthly_report')
 def monthly_report():
-    os.makedirs('instance', exist_ok=True)
+    export_dir = tempfile.gettempdir()
     
     
     today = datetime.now()
@@ -34,7 +35,7 @@ def monthly_report():
             Appointment.date <= last_day_last_month.date()
         ).all()
         
-        filepath = os.path.join('instance', f'doctor_{doc.id}_report.pdf')
+        filepath = os.path.join(export_dir, f'doctor_{doc.id}_report.pdf')
         
       
         rows_html = ""

@@ -1,3 +1,9 @@
+import os
+import sys
+
+# Ensure backend directory is on sys.path for serverless imports
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from flask import Flask, jsonify
 from flask_cors import CORS
 from config import Config
@@ -29,19 +35,19 @@ def create_app():
     app.register_blueprint(doctor_bp, url_prefix='/api/doctor')
     app.register_blueprint(patient_bp, url_prefix='/api/patient')
 
-    
+    @app.route('/api/health', methods=['GET'])
+    def health():
+        return jsonify({"status": "ok"}), 200
+
     with app.app_context():
-      
         db.create_all()
-        
-     
         try:
             seed_data()
             print("--- Database initialized and seeded successfully ---")
         except Exception as e:
+            db.session.rollback()
             print(f"--- Error during seeding: {e} ---")
 
- 
     @app.errorhandler(404)
     def not_found(e):
         return jsonify({"error": "Resource not found"}), 404
@@ -52,7 +58,7 @@ def create_app():
 
     return app
 
+app = create_app()
+
 if __name__ == '__main__':
- 
-    app = create_app()
     app.run(host='0.0.0.0', port=5000, debug=True)

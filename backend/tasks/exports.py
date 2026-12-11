@@ -1,4 +1,5 @@
 import os
+import tempfile
 import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -14,8 +15,8 @@ from tasks.emails import SENDER_EMAIL, SENDER_PASSWORD, SMTP_SERVER, SMTP_PORT
 
 @celery.task
 def export_and_email_history(patient_id, recipient_email):
-    os.makedirs('instance', exist_ok=True)
-    filepath = os.path.join('instance', f'patient_{patient_id}_history.pdf')
+    export_dir = tempfile.gettempdir()
+    filepath = os.path.join(export_dir, f'patient_{patient_id}_history.pdf')
     
     appts = Appointment.query.filter_by(patient_id=patient_id, status='Completed').order_by(Appointment.date.desc()).all()
     patient = Patient.query.get(patient_id)
@@ -79,7 +80,7 @@ def export_and_email_history(patient_id, recipient_email):
     msg.attach(part)
 
     try:
-        server = smtplib.SMTP(SMTP_SERVER, SMTP_PORT)
+        server = smtplib.SMTP(SMTP_SERVER, SMTP_PORT, timeout=5)
         server.starttls()
         server.login(SENDER_EMAIL, SENDER_PASSWORD)
         server.sendmail(SENDER_EMAIL, recipient_email, msg.as_string())
@@ -90,15 +91,13 @@ def export_and_email_history(patient_id, recipient_email):
         return str(e)
 @celery.task
 def export_doctor_month_history(doc_id, month, year, recipient_email):
-    os.makedirs('instance', exist_ok=True)
-    
-
     start_date = date(year, month, 1)
     last_day = calendar.monthrange(year, month)[1]
     end_date = date(year, month, last_day)
     
     month_name = start_date.strftime("%B %Y")
-    filepath = os.path.join('instance', f'doctor_{doc_id}_{month_name.replace(" ", "_")}.pdf')
+    export_dir = tempfile.gettempdir()
+    filepath = os.path.join(export_dir, f'doctor_{doc_id}_{month_name.replace(" ", "_")}.pdf')
     
     doc = Doctor.query.get(doc_id)
     
@@ -190,7 +189,7 @@ def export_doctor_month_history(doc_id, month, year, recipient_email):
     msg.attach(part)
 
     try:
-        server = smtplib.SMTP(SMTP_SERVER, SMTP_PORT)
+        server = smtplib.SMTP(SMTP_SERVER, SMTP_PORT, timeout=5)
         server.starttls()
         server.login(SENDER_EMAIL, SENDER_PASSWORD)
         server.sendmail(SENDER_EMAIL, recipient_email, msg.as_string())
